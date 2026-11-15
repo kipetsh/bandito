@@ -45,6 +45,9 @@ let library = [];
 let libraryStatus = 'idle';
 let libraryError = '';
 let libraryLoading = false;
+// Whether the last press began outside the dialogs: a press that begins in a dialog and ends outside it, as a text
+// selection or a drag of the scrollbar, makes a click on the layer, but is no click outside.
+let pressedOutside = false;
 
 function cardById(id) {
     return state.all.find((card) => card.id === Number(id));
@@ -126,6 +129,7 @@ function initChallengeEditor() {
         '<button class="btn btn--sm challenge-editor__picker-clear" type="button" data-deck-clear>Очистить колоду</button></footer></section>';
     document.body.append(root);
 
+    root.addEventListener('pointerdown', (event) => (pressedOutside = isOutsideDialogs(event.target)));
     root.addEventListener('click', handleRootClick);
     const pickerGrid = root.querySelector('[data-picker-grid]');
     pickerGrid.addEventListener('keydown', handlePickerKeydown);
@@ -369,9 +373,13 @@ function handleRootInput(event) {
     updateSaveButton();
 }
 
+const isOutsideDialogs = (target) => target === root || target.classList?.contains('challenge-editor__backdrop');
+
 function handleRootClick(event) {
     const target = event.target;
-    if (target === root || target.classList?.contains('challenge-editor__backdrop')) {
+    // Outside the open dialog: in the editor the layer round the card picker, else the backdrop of the library.
+    if (isOutsideDialogs(target)) {
+        if (!pressedOutside) return;
         if (editorMode && pickerMode) closePicker();
         else closeEditor();
         return;

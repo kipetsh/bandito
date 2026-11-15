@@ -244,11 +244,12 @@
         margin-left: auto;
     }
 
+    /* In the editor the card picker lies over the page without a veil, but the layer still takes the clicks outside
+       it: such a click only closes the picker. */
     .challenge-editor--picker-layer {
         display: block;
         padding: 0;
         background: transparent;
-        pointer-events: none;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
@@ -256,10 +257,6 @@
     .challenge-editor--picker-layer .challenge-editor__backdrop,
     .challenge-editor--picker-layer .challenge-editor__dialog {
         display: none;
-    }
-
-    .challenge-editor--picker-layer .challenge-editor__picker {
-        pointer-events: auto;
     }
 
     .challenge-editor__preview {
