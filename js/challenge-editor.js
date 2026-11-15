@@ -124,8 +124,8 @@ function initChallengeEditor() {
         '<button class="btn btn--icon btn--close-icon" type="button" data-picker-close aria-label="Закрыть каталог"></button></header>' +
         '<div class="challenge-editor__picker-grid" data-picker-grid aria-label="Карты"></div>' +
         '<footer class="challenge-editor__picker-footer" data-picker-footer>' +
-        '<button class="btn btn--sm" type="button" data-picker-close>Готово</button>' +
-        '<button class="btn btn--sm challenge-editor__picker-clear" type="button" data-deck-clear>Очистить колоду</button></footer></section>';
+        '<button class="btn btn--sm" type="button" data-deck-clear>Очистить колоду</button>' +
+        '<button class="btn btn--sm btn--primary" type="button" data-picker-close>Готово</button></footer></section>';
     document.body.append(root);
 
     root.addEventListener('pointerdown', (event) => (pressedOutside = isOutsideDialogs(event.target)));

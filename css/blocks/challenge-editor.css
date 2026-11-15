@@ -197,10 +197,6 @@
         border-bottom: 0;
     }
 
-    .challenge-editor__picker-clear {
-        margin-left: auto;
-    }
-
     .challenge-editor__preview {
         display: grid;
         flex: none;
