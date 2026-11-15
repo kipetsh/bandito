@@ -10,8 +10,8 @@ import {
     state,
     validOnBoard,
 } from '#js/game.js';
-import { rememberOpener, returnFocus } from '#js/focus-return.js';
 import { hideMenus } from '#js/menu.js';
+import { closeModal, isModalOpen, openModal } from '#js/modal.js';
 import {
     deletePublicChallenge,
     loadPublicChallenges,
@@ -102,11 +102,10 @@ function initChallengeEditor() {
     else menu.append(launchGroup);
 
     root = document.createElement('div');
-    root.className = 'challenge-editor hidden';
-    root.setAttribute('aria-hidden', 'true');
+    // One modal for both dialogs: the library on the home screen and the card picker in the editor.
+    root.className = 'modal challenge-editor hidden';
     root.innerHTML =
-        '<div class="challenge-editor__backdrop"></div>' +
-        '<section class="challenge-editor__dialog" role="dialog" aria-modal="true" aria-labelledby="challengeLibraryTitle">' +
+        '<section class="modal__dialog challenge-editor__dialog" data-library-dialog role="dialog" aria-modal="true" aria-labelledby="challengeLibraryTitle">' +
         '<header class="challenge-editor__header">' +
         '<div><p class="caption challenge-editor__eyebrow">Bandito · Сообщество</p>' +
         '<h2 id="challengeLibraryTitle">Библиотека испытаний</h2></div>' +
@@ -120,7 +119,7 @@ function initChallengeEditor() {
         '<button class="btn" type="button" data-library-refresh>Обновить</button></div></div>' +
         '<div class="challenge-editor__library-list" data-library-list></div></section>' +
         '</div></section>' +
-        '<section class="challenge-editor__picker hidden" data-picker role="dialog" aria-modal="true" aria-label="Каталог карт">' +
+        '<section class="modal__dialog challenge-editor__picker hidden" data-picker role="dialog" aria-modal="true" aria-label="Каталог карт">' +
         '<header class="challenge-editor__picker-head"><h3 data-picker-title>Выбери карту</h3>' +
         '<button class="btn btn--icon btn--close-icon" type="button" data-picker-close aria-label="Закрыть каталог"></button></header>' +
         '<div class="challenge-editor__picker-grid" data-picker-grid aria-label="Карты"></div>' +
@@ -236,10 +235,7 @@ async function showEditor() {
     await mpLeaveForSolo();
     editorMode = true;
     gameSnapshot = { ...state };
-    root.classList.add('hidden');
-    root.classList.remove('challenge-editor--picker-layer');
-    root.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('challenge-editor-open');
+    closeModal(root);
 
     document.querySelector('#menu').classList.add('hidden');
     document.querySelector('#mpLobby').classList.add('hidden');
@@ -267,7 +263,14 @@ function openEditor() {
     showEditor();
 }
 
+// Shows one of the two dialogs of the modal: the library, or else the card picker.
+function showDialog(library) {
+    root.querySelector('[data-library-dialog]').classList.toggle('hidden', !library);
+    root.querySelector('[data-picker]').classList.toggle('hidden', library);
+}
+
 function showLibraryScreen() {
+    showDialog(true);
     root.querySelector('[data-library-screen]').classList.remove('hidden');
     root.querySelector('#challengeLibraryTitle').textContent = 'Библиотека испытаний';
     renderLibrary();
@@ -275,12 +278,8 @@ function showLibraryScreen() {
 
 function openLibrary() {
     if (!window.matchMedia('(min-width: 761px)').matches || editorMode) return;
-    rememberOpener(root, libraryButton);
-    root.classList.remove('hidden');
-    root.classList.remove('challenge-editor--picker-layer');
-    root.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('challenge-editor-open');
     showLibraryScreen();
+    openModal(root, libraryButton, root.querySelector('[data-editor-close]'));
     if (libraryStatus === 'idle') libraryStatus = 'loading';
     renderLibrary();
     loadLibrary();
@@ -318,19 +317,11 @@ function exitEditorScreen(showLibrary = false) {
     document.body.classList.remove('challenge-editor-mode');
     draft = null;
     pickerMode = null;
-    root.querySelector('[data-picker]').classList.add('hidden');
-    root.classList.remove('challenge-editor--picker-layer');
 
     if (showLibrary) {
-        root.classList.remove('hidden');
-        root.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('challenge-editor-open');
         showLibraryScreen();
-    } else {
-        root.classList.add('hidden');
-        root.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('challenge-editor-open');
-    }
+        openModal(root, libraryButton, root.querySelector('[data-editor-close]'));
+    } else closeModal(root);
     returnToLibrary = false;
 }
 
@@ -339,12 +330,7 @@ function closeEditor() {
         exitEditorScreen(returnToLibrary);
         return;
     }
-    if (!root || root.classList.contains('hidden')) return;
-    returnFocus(root);
-    root.classList.add('hidden');
-    root.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('challenge-editor-open');
-    closePicker();
+    if (root) closeModal(root);
 }
 
 function handleEditorKeydown(event) {
@@ -355,9 +341,8 @@ function handleEditorKeydown(event) {
         event.preventDefault();
         return;
     }
-    if (!root || root.classList.contains('hidden')) return;
-    if (pickerMode) closePicker();
-    else closeEditor();
+    if (!root || !isModalOpen(root)) return;
+    closeEditor();
     event.preventDefault();
 }
 
@@ -373,11 +358,11 @@ function handleRootInput(event) {
     updateSaveButton();
 }
 
-const isOutsideDialogs = (target) => target === root || target.classList?.contains('challenge-editor__backdrop');
+const isOutsideDialogs = (target) => target === root;
 
 function handleRootClick(event) {
     const target = event.target;
-    // Outside the open dialog: in the editor the layer round the card picker, else the backdrop of the library.
+    // Outside the open dialog: in the editor round the card picker, else round the library.
     if (isOutsideDialogs(target)) {
         if (!pressedOutside) return;
         if (editorMode && pickerMode) closePicker();
@@ -640,7 +625,6 @@ function clearBoard() {
 
 function openPicker(mode, opener) {
     pickerMode = mode;
-    rememberOpener(root.querySelector('[data-picker]'), opener);
     if (mode === 'hand') {
         const current = draft.hand[draft.activeHandSlot];
         if (current !== null) pickerSlot = draft.activeHandSlot;
@@ -650,7 +634,6 @@ function openPicker(mode, opener) {
             draft.activeHandSlot = pickerSlot;
         }
     }
-    const picker = root.querySelector('[data-picker]');
     // Only the deck takes several cards at once: a card for the board or the hand closes the picker by itself.
     root.querySelector('[data-picker-footer]').classList.toggle('hidden', mode !== 'deck');
     const pickerTitles = {
@@ -659,26 +642,16 @@ function openPicker(mode, opener) {
         deck: 'Колода',
     };
     root.querySelector('[data-picker-title]').textContent = pickerTitles[mode];
-    picker.classList.remove('hidden');
-    if (editorMode) {
-        root.classList.add('challenge-editor--picker-layer');
-        root.classList.remove('hidden');
-        root.setAttribute('aria-hidden', 'false');
-    }
+    showDialog(false);
     renderPicker();
-    focusPicker();
+    openModal(root, opener, pickerFocusTarget());
 }
 
+// The picker stays in the modal while it fades out.
 function closePicker() {
     if (!root) return;
-    returnFocus(root.querySelector('[data-picker]'));
-    root.querySelector('[data-picker]').classList.add('hidden');
-    root.classList.remove('challenge-editor--picker-layer');
+    closeModal(root);
     pickerMode = null;
-    if (editorMode) {
-        root.classList.add('hidden');
-        root.setAttribute('aria-hidden', 'true');
-    }
 }
 
 // The catalog is a group of radios for one card (the board, a hand slot) and of checkboxes for the deck. Either way
@@ -729,9 +702,10 @@ function rovePickerFocus(active) {
 }
 
 // The card that takes focus when the catalog opens: the checked radio, else the first card.
-function focusPicker() {
+// The checked card, or else the first one.
+function pickerFocusTarget() {
     const inputs = pickerInputs();
-    (inputs.find((input) => input.type === 'radio' && input.checked) || inputs[0])?.focus();
+    return inputs.find((input) => input.type === 'radio' && input.checked) || inputs[0];
 }
 
 // The arrows check the next radio natively, which only marks it: a card goes to the board or the hand with a click,
