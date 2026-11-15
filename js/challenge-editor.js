@@ -181,7 +181,7 @@ function createEditorChrome() {
     editorHeaderActions = document.createElement('div');
     editorHeaderActions.className = 'challenge-editor__header-actions';
     editorHeaderActions.innerHTML =
-        '<button class="btn btn--soft" type="button" data-editor-cancel>Отмена</button>' +
+        '<button class="btn" type="button" data-editor-cancel>Отмена</button>' +
         '<button class="btn btn--primary" type="button" data-save>Сохранить</button>';
     head.append(editorHeaderActions);
 
