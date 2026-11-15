@@ -139,6 +139,8 @@
 
         /* Overlays */
         --color-overlay: #25251f66;
+        /* A light veil under a panel that keeps the page in sight, such as the editor's card picker. */
+        --color-overlay-soft: #25251f33;
         --color-scrim: #f6efe4f2;
         --color-scrim-danger: #f2e9e6f2;
         --color-theme-shade: #101711;
@@ -244,6 +246,7 @@
         --color-danger-action-hover: var(--color-control-hover);
 
         --color-overlay: #080a08b8;
+        --color-overlay-soft: #080a0870;
         --color-scrim: #17191cf2;
         --color-scrim-danger: #1d1819f2;
         --color-snackbar: #eceef0;

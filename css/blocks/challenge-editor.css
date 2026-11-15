@@ -197,7 +197,7 @@
         display: grid;
         place-items: center;
         min-width: 0;
-        padding: var(--space-3);
+        padding: var(--space-5);
         /* A free or used card stands bare; the frame shows on hover and on the checked card. The border stays
            transparent, so the card does not move when it shows. */
         border: 1px solid transparent;
@@ -244,12 +244,12 @@
         margin-left: auto;
     }
 
-    /* In the editor the card picker lies over the page without a veil, but the layer still takes the clicks outside
-       it: such a click only closes the picker. */
+    /* In the editor the card picker lies over the page under a light veil, without the blur, so the board stays in
+       sight. The veil marks the picker as modal: a click on it only closes the picker. */
     .challenge-editor--picker-layer {
         display: block;
         padding: 0;
-        background: transparent;
+        background: var(--color-overlay-soft);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
